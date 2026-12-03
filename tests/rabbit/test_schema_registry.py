@@ -24,7 +24,7 @@ def test_by_default_enable_verify_certs():
     with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
         subject.get_schema("test", "1")
 
-        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True)
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True, None)
 
 
 def test_can_enable_verify_certs():
@@ -33,7 +33,7 @@ def test_can_enable_verify_certs():
     with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
         subject.get_schema("test", "1")
 
-        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True)
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True, None)
 
 
 def test_can_disable_verify_certs():
@@ -42,7 +42,7 @@ def test_can_disable_verify_certs():
     with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
         subject.get_schema("test", "1")
 
-        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", False)
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", False, None)
 
 
 @pytest.mark.parametrize(
@@ -132,3 +132,18 @@ def test_get_schema_raises_transient_rabbit_error_on_exception(subject):
         subject.get_schema("no-schema-here", "42")
 
     assert BASE_URI in ex_info.value.message
+
+
+def test_uses_basic_auth_when_username_and_password_set():
+    subject = SchemaRegistry(BASE_URI, username="user", password="pass")
+
+    with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
+        subject.get_schema("test", "1")
+
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True, ("user", "pass"))
+
+
+def test_no_basic_auth_when_only_username_set():
+    subject = SchemaRegistry(BASE_URI, username="user")
+
+    assert subject._auth is None

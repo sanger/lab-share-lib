@@ -28,7 +28,16 @@ def test_get_redpanda_schema_registry(config, schema_registry_class):
     actual = get_redpanda_schema_registry(config)
 
     assert actual == schema_registry_class.return_value
-    schema_registry_class.assert_called_once_with(config.REDPANDA_BASE_URI)
+    schema_registry_class.assert_called_once_with(config.REDPANDA_BASE_URI, username=None, password=None)
+
+
+def test_get_redpanda_schema_registry_with_credentials(config, schema_registry_class):
+    config.REDPANDA_USERNAME = "user"
+    config.REDPANDA_PASSWORD = "pass"
+
+    get_redpanda_schema_registry(config)
+
+    schema_registry_class.assert_called_once_with(config.REDPANDA_BASE_URI, username="user", password="pass")
 
 
 def test_get_basic_publisher(
