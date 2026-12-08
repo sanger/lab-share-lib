@@ -15,7 +15,9 @@ LOGGER = logging.getLogger(__name__)
 @lru_cache
 def get_json_from_url(url: str, verify: bool, auth: Optional[Tuple[str, str]] = None) -> dict:
     try:
-        return (dict)(get(url, verify=verify, auth=auth).json())
+        response = get(url, verify=verify, auth=auth)
+        response.raise_for_status()
+        return (dict)(response.json())
     except Exception:
         raise TransientRabbitError(f"Unable to connect to schema registry at {url}")
 
