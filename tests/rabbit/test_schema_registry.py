@@ -24,7 +24,7 @@ def test_by_default_enable_verify_certs():
     with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
         subject.get_schema("test", "1")
 
-        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True)
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True, None)
 
 
 def test_can_enable_verify_certs():
@@ -33,7 +33,7 @@ def test_can_enable_verify_certs():
     with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
         subject.get_schema("test", "1")
 
-        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True)
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True, None)
 
 
 def test_can_disable_verify_certs():
@@ -42,7 +42,7 @@ def test_can_disable_verify_certs():
     with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
         subject.get_schema("test", "1")
 
-        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", False)
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", False, None)
 
 
 @pytest.mark.parametrize(
@@ -127,8 +127,44 @@ def test_get_schema_caches_responses(subject):
     assert result2 == response_json  # Note the result was the same after resetting the responses
 
 
+@responses.activate
+def test_get_schema_raises_on_auth_error_and_does_not_cache_it(subject):
+    expected_url = f"{BASE_URI}/subjects/error-subject/versions/1"
+
+    responses.add(
+        responses.GET,
+        expected_url,
+        json={"error_code": 401, "message": "Unauthorized"},
+        status=401,
+    )
+
+    with pytest.raises(TransientRabbitError):
+        subject.get_schema("error-subject", "1")
+
+    # The error response was not cached, so a subsequent successful response is returned
+    response_json = {"schema": "Some schema"}
+    responses.replace(responses.GET, expected_url, json=response_json, status=200)
+
+    assert subject.get_schema("error-subject", "1") == response_json
+
+
 def test_get_schema_raises_transient_rabbit_error_on_exception(subject):
     with pytest.raises(TransientRabbitError) as ex_info:
         subject.get_schema("no-schema-here", "42")
 
     assert BASE_URI in ex_info.value.message
+
+
+def test_uses_basic_auth_when_username_and_password_set():
+    subject = SchemaRegistry(BASE_URI, username="user", password="pass")
+
+    with patch("lab_share_lib.rabbit.schema_registry.get_json_from_url") as get_json:
+        subject.get_schema("test", "1")
+
+        get_json.assert_called_once_with(f"{BASE_URI}/subjects/test/versions/1", True, ("user", "pass"))
+
+
+def test_no_basic_auth_when_only_username_set():
+    subject = SchemaRegistry(BASE_URI, username="user")
+
+    assert subject._auth is None

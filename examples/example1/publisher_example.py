@@ -10,7 +10,12 @@ MESSAGE = f"This is the message sent from the publisher at {TIMESTAMP}"
 SUBJECT = "example_1_message"
 RABBITMQ_ROUTING_KEY = "testing_routing_key.34"
 
-registry = SchemaRegistry(config.REDPANDA_BASE_URI, verify=False)
+registry = SchemaRegistry(
+    config.REDPANDA_BASE_URI,
+    verify=False,
+    username=config.REDPANDA_USERNAME,
+    password=config.REDPANDA_PASSWORD,
+)
 
 publisher = BasicPublisher(
     config.RABBIT_SERVER_DETAILS, publish_retry_delay=5, publish_max_retries=36, verify_cert=False
