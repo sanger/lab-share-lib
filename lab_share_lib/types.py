@@ -1,5 +1,5 @@
 from types import ModuleType
-from typing import List
+from typing import List, Optional
 
 from lab_share_lib.config.rabbit_config import RabbitConfig
 
@@ -14,3 +14,5 @@ class Config(ModuleType):
 
     # RedPanda
     REDPANDA_BASE_URI: str
+    REDPANDA_USERNAME: Optional[str]  # optional, for basic auth
+    REDPANDA_PASSWORD: Optional[str]  # optional, for basic auth

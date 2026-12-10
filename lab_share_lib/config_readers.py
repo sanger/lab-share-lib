@@ -33,7 +33,9 @@ def get_config(settings_module: str = "") -> Tuple[Config, str]:
 
 def get_redpanda_schema_registry(config: Config) -> SchemaRegistry:
     redpanda_url = config.REDPANDA_BASE_URI
-    return SchemaRegistry(redpanda_url)
+    username = getattr(config, "REDPANDA_USERNAME", None)
+    password = getattr(config, "REDPANDA_PASSWORD", None)
+    return SchemaRegistry(redpanda_url, username=username, password=password)
 
 
 def get_basic_publisher(server_details: RabbitServerDetails, config: Config) -> BasicPublisher:

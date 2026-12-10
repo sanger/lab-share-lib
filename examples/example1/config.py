@@ -9,6 +9,10 @@ LOCALHOST = os.getenv("LOCALHOST", "localhost")
 # REDPANDA_BASE_URI defines the URL where the Redpanda service is running
 REDPANDA_BASE_URI = f"http://{LOCALHOST}:8081"
 
+# Optional: basic auth credentials for the schema registry (used only if both are set)
+REDPANDA_USERNAME = None
+REDPANDA_PASSWORD = None
+
 # Define one (or more) Rabbit servers to consume from and publish to.
 RABBIT_SERVER_DETAILS = RabbitServerDetails(
     uses_ssl=False,  # Whether to use SSL/TLS for the connection
